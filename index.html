@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Parfüm Mağazası</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f3f3f3;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        #cart {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .products-container {
+            text-align: center;
+            margin-top: 80px;
+        }
+
+        .product-card {
+            display: inline-block;
+            width: 200px;
+            background-color: #fff;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .add-to-cart {
+            padding: 10px;
+            margin-top: 5px;
+            width: 100%;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+            background-color: #ff9800;
+        }
+
+        .cart-panel {
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            width: 350px;
+            max-height: 500px;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            overflow-y: auto;
+            padding: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .cart-panel h2 {
+            text-align: center;
+        }
+
+        .cart-item {
+            display: flex;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+        }
+
+        .cart-item img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            margin-right: 10px;
+            border-radius: 5px;
+        }
+
+        .remove-btn {
+            background-color: red;
+            color: white;
+            border: none;
+            padding: 3px 6px;
+            cursor: pointer;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 10px;
+            background-color: #4caf50;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* ÖDEME FORMU */
+        #paymentPage {
+            display: none;
+            max-width: 400px;
+            margin: 40px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        #paymentPage input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border: 1px solid #aaa;
+        }
+
+        #paymentPage button {
+            width: 100%;
+            padding: 12px;
+            background-color: #2196f3;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+<h1>Parfüm Mağazası</h1>
+
+<div id="cart" onclick="toggleCart()">
+    🛒 Sepet: <span id="cartCount">0</span> ürün
+</div>
+
+<div id="cartPanel" class="cart-panel">
+    <h2>Sepetiniz</h2>
+    <div id="cartItems"></div>
+    <div id="cartTotal">Toplam: ₺0.00</div>
+    <button class="checkout-btn" onclick="openPayment()">Ödeme Yap</button>
+</div>
+
+<div class="products-container"></div>
+
+<!-- ÖDEME FORMU -->
+<div id="paymentPage">
+    <h2>Ödeme Bilgileri</h2>
+
+    <label>Kart Üzerindeki İsim</label>
+    <input type="text" id="cardName">
+
+    <label>Kart Numarası</label>
+    <input type="text" id="cardNumber" maxlength="16">
+
+    <label>Son Kullanma Tarihi (AA/YY)</label>
+    <input type="text" id="cardDate" maxlength="5">
+
+    <label>CVV</label>
+    <input type="text" id="cardCVV" maxlength="3">
+
+    <button onclick="completePayment()">Ödemeyi Tamamla</button>
+</div>
+
+
+<script>
+let cart = {};
+
+// ÜRÜNLER
+const products = {
+    parfum1: { title: "Chanel No.5", price: 1200, img: "images/urun1.jpg" },
+    parfum2: { title: "Dior Sauvage", price: 950, img: "images/urun2.jpg" },
+    parfum3: { title: "Gucci Bloom", price: 850, img: "images/urun3.jpg" },
+    parfum4: { title: "YSL Black Opium", price: 1100, img: "images/urun4.jpg" },
+    parfum5: { title: "Armani Code", price: 900, img: "images/urun5.jpg" },
+};
+
+// Ürünleri ekle
+document.addEventListener("DOMContentLoaded", function() {
+    const container = document.querySelector(".products-container");
+
+    for (let id in products) {
+        const product = products[id];
+
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+            <img src="${product.img}" alt="${product.title}">
+            <div class="product-name">${product.title}</div>
+            <div class="price">₺${product.price.toFixed(2)}</div>
+            <button class="add-to-cart" onclick="addToCart('${id}')">Sepete Ekle</button>
+        `;
+        container.appendChild(card);
+    }
+});
+
+function addToCart(productId) {
+    if (cart[productId]) cart[productId]++;
+    else cart[productId] = 1;
+    updateCartDisplay();
+}
+
+function removeFromCart(productId) {
+    if (cart[productId] > 1) cart[productId]--;
+    else delete cart[productId];
+    updateCartDisplay();
+}
+
+function toggleCart() {
+    const panel = document.getElementById("cartPanel");
+    panel.style.display = (panel.style.display === "block") ? "none" : "block";
+}
+
+function updateCartDisplay() {
+    const cartItemsDiv = document.getElementById("cartItems");
+    cartItemsDiv.innerHTML = "";
+
+    let totalCount = 0;
+    let totalPrice = 0;
+
+    for (let id in cart) {
+        const product = products[id];
+        const quantity = cart[id];
+        const subtotal = product.price * quantity;
+
+        totalCount += quantity;
+        totalPrice += subtotal;
+
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "cart-item";
+        itemDiv.innerHTML = `
+            <img src="${product.img}" alt="${product.title}">
+            <div style="flex:1;">
+                <b>${product.title}</b><br>
+                Adet: ${quantity}<br>
+                Fiyat: ₺${product.price}
+                <button class="remove-btn" onclick="removeFromCart('${id}')">X</button>
+            </div>
+            <span>₺${subtotal.toFixed(2)}</span>
+        `;
+        cartItemsDiv.appendChild(itemDiv);
+    }
+
+    document.getElementById("cartCount").innerText = totalCount;
+    document.getElementById("cartTotal").innerText = `Toplam: ₺${totalPrice.toFixed(2)}`;
+}
+
+// Ödeme sayfası aç
+function openPayment() {
+    if (Object.keys(cart).length === 0) {
+        alert("Sepetiniz boş!");
+        return;
+    }
+
+    document.getElementById("paymentPage").style.display = "block";
+    document.getElementById("cartPanel").style.display = "none";
+}
+
+// Ödeme tamamla (DEMO)
+function completePayment() {
+    alert("Ödeme başarıyla tamamlandı! 🎉 Siparişiniz alındı.");
+
+    cart = {};
+    updateCartDisplay();
+
+    document.getElementById("paymentPage").style.display = "none";
+}
+</script>
+
+</body>
+</html>
